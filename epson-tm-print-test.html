@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epson TM-m30III 測試列印頁</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #d1d5db;
+      --accent: #0f766e;
+      --accent-2: #134e4a;
+      --danger: #b91c1c;
+      --ok: #166534;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 { font-size: 1.8rem; margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.05);
+    }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 260px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary, a.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--line);
+    }
+    .hint, .status {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: .95rem;
+    }
+    .hint { background: #f3f4f6; color: var(--text); }
+    .status { background: #ecfdf5; color: var(--ok); display: none; }
+    .warn { background: #fef2f2; color: var(--danger); }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 6px; }
+    ul { margin: 10px 0 0 18px; color: var(--muted); }
+    @media (max-width: 760px) {
+      .grid, .row { grid-template-columns: 1fr; }
+      .wrap { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Epson TM-m30III / TM-m30II 測試列印頁</h1>
+    <p>這個頁面會產生 Epson ePOS-Print XML、匯出成 .xml 檔，並嘗試用 TM Print Assistant 的 URL scheme 呼叫列印。</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>收據內容</h2>
+        <div class="row">
+          <div>
+            <label for="storeName">店舖名稱</label>
+            <input id="storeName" value="DraftCode Test Store" />
+          </div>
+          <div>
+            <label for="receiptNo">單號</label>
+            <input id="receiptNo" value="TEST-1001" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="item1">貨品 1</label>
+            <input id="item1" value="Milk Tea" />
+          </div>
+          <div>
+            <label for="price1">價格 1</label>
+            <input id="price1" type="number" step="0.01" value="28" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="item2">貨品 2</label>
+            <input id="item2" value="Toast" />
+          </div>
+          <div>
+            <label for="price2">價格 2</label>
+            <input id="price2" type="number" step="0.01" value="18" />
+          </div>
+        </div>
+        <label for="footerMsg">Footer 訊息</label>
+        <input id="footerMsg" value="Thank you / 多謝惠顧" />
+
+        <div class="buttons">
+          <button id="buildBtn">產生 XML</button>
+          <button id="downloadBtn" class="secondary">Export XML</button>
+          <button id="printBtn">Call TM Print Assistant</button>
+        </div>
+
+        <div class="status" id="statusBox"></div>
+        <div class="hint">
+          建議先用 <code>產生 XML</code> 檢查內容，再按 <code>Export XML</code> 存檔。<br>
+          之後在 iPad 安裝 Epson TM Print Assistant，並完成 TM-m30III / TM-m30II 藍牙配對後，再測試列印。
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>ePOS-Print XML</h2>
+        <textarea id="xmlBox"></textarea>
+        <div class="hint warn">
+          注意：不同版本的 TM Print Assistant 對 URL scheme 參數可能有差異。這頁已用官方描述的「URL scheme 接收 XML/PDF」方式設計，但若你部 iPad 上未能自動帶回 app，通常仍可先用 Export XML，再由 TM Print Assistant / 檔案 app 開啟測試。 [web:2][web:44][web:53]
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:20px;">
+      <h2>使用方式</h2>
+      <ul>
+        <li>TM Print Assistant 可接收 Web app 產生的 XML 或 PDF，並轉成 printer control commands 發送到 Bluetooth 連接的 Epson printer。 [web:2][web:44][web:45]</li>
+        <li>TM-m30III 與 TM-m30II 都在 Epson TM Print Assistant 支援名單內。 [web:47][web:49][web:51]</li>
+        <li>這個測試頁輸出的是 ePOS-Print XML，根元素使用 Epson 官方 schema。 [web:52]</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function escXml(v) {
+      return String(v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function formatMoney(n) {
+      return Number(n || 0).toFixed(2);
+    }
+
+    function buildXml() {
+      const storeName = $('storeName').value.trim() || 'DraftCode Test Store';
+      const receiptNo = $('receiptNo').value.trim() || 'TEST-1001';
+      const item1 = $('item1').value.trim() || 'Item 1';
+      const item2 = $('item2').value.trim() || 'Item 2';
+      const price1 = parseFloat($('price1').value || 0);
+      const price2 = parseFloat($('price2').value || 0);
+      const footerMsg = $('footerMsg').value.trim() || 'Thank you';
+      const total = price1 + price2;
+      const now = new Date();
+      const stamp = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
+  <text lang="en" smooth="true" />
+  <text align="center" font="font_a" width="2" height="2">${escXml(storeName)}</text>
+  <feed unit="24"/>
+  <text align="left">Receipt No: ${escXml(receiptNo)}</text>
+  <text align="left">Date: ${escXml(stamp)}</text>
+  <feed unit="12"/>
+  <text>------------------------------------------</text>
+  <text>${escXml(item1)}                ${escXml(formatMoney(price1))}</text>
+  <text>${escXml(item2)}                ${escXml(formatMoney(price2))}</text>
+  <text>------------------------------------------</text>
+  <text align="right" width="2" height="2">TOTAL ${escXml(formatMoney(total))}</text>
+  <feed unit="18"/>
+  <text align="center">${escXml(footerMsg)}</text>
+  <feed unit="24"/>
+  <cut type="feed"/>
+</epos-print>`;
+
+      $('xmlBox').value = xml;
+      showStatus('已產生 XML，可直接匯出或測試呼叫列印。', false);
+      return xml;
+    }
+
+    function showStatus(msg, isWarn) {
+      const box = $('statusBox');
+      box.style.display = 'block';
+      box.textContent = msg;
+      box.className = isWarn ? 'status warn' : 'status';
+    }
+
+    function downloadXml() {
+      const xml = $('xmlBox').value.trim() || buildXml();
+      const blob = new Blob([xml], { type: 'application/xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'epson-receipt-test.xml';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showStatus('XML 已匯出，可在「檔案」app 開啟或分享去 Epson TM Print Assistant。', false);
+    }
+
+    function callPrintAssistant() {
+      const xml = $('xmlBox').value.trim() || buildXml();
+      const encoded = encodeURIComponent(xml);
+
+      const schemeCandidates = [
+        `tmprintassistant://print?data-type=xml&data=${encoded}`,
+        `tmprintassistant://print?datatype=xml&data=${encoded}`,
+        `tmprintassistant://print?type=xml&data=${encoded}`
+      ];
+
+      showStatus('正嘗試呼叫 TM Print Assistant；如沒有反應，請先用 Export XML，再由檔案 app 或 TM Print Assistant 測試開啟。', false);
+
+      let i = 0;
+      const tryNext = () => {
+        if (i >= schemeCandidates.length) {
+          showStatus('未能自動呼叫成功。請先確認已安裝 TM Print Assistant，並改用 Export XML 測試。', true);
+          return;
+        }
+        window.location.href = schemeCandidates[i++];
+        setTimeout(() => {
+          if (!document.hidden) tryNext();
+        }, 1200);
+      };
+      tryNext();
+    }
+
+    $('buildBtn').addEventListener('click', buildXml);
+    $('downloadBtn').addEventListener('click', downloadXml);
+    $('printBtn').addEventListener('click', callPrintAssistant);
+
+    buildXml();
+  </script>
+</body>
+</html>
